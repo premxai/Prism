@@ -7,9 +7,18 @@
 import { readFile, stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+// The same .env the dev server reads. Variables already set in the shell win.
+try {
+  process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)))
+} catch {
+  /* no .env file */
+}
 
 const PORT = Number(process.env.PORT ?? process.argv[2] ?? 5199)
-const ROOT = new URL('../dist/', import.meta.url).pathname
+// fileURLToPath, not .pathname: the latter keeps %20 for spaces and breaks Windows drive paths.
+const ROOT = fileURLToPath(new URL('../dist/', import.meta.url))
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -25,7 +34,7 @@ const TYPES = {
   '.ico': 'image/x-icon'
 }
 
-const { default: lesson } = await import(new URL('../.server/lesson.js', import.meta.url).pathname)
+const { default: lesson } = await import(new URL('../.server/lesson.js', import.meta.url).href)
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost')

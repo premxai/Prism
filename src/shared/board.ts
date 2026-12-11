@@ -77,8 +77,11 @@ export function boardBottom(items: BoardItem[]): number {
 }
 
 function estimateWidth(it: Extract<BoardItem, { kind: 'write' }>): number {
-  const visible = (it.latex ?? it.text ?? '').replace(/\\[a-zA-Z]+|[{}^_]/g, '').length
-  return Math.min(90, Math.max(8, visible * FONT_UNITS * 0.55))
+  if (it.latex === undefined) return Math.min(90, Math.max(8, (it.text ?? '').length * FONT_UNITS * 0.55))
+  // KaTeX ignores source spaces, sets math larger than text and puts space around operators.
+  const visible = it.latex.replace(/\\[a-zA-Z]+|[{}^_\s]/g, '')
+  const operators = visible.match(/[=+<>-]/g)?.length ?? 0
+  return Math.min(90, Math.max(8, (visible.length + operators) * FONT_UNITS * 0.65))
 }
 
 function encloses(it: Extract<BoardItem, { kind: 'write' }>, x1: number, y1: number, x2: number, y2: number): boolean {

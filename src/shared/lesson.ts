@@ -135,8 +135,14 @@ export function toAction(raw: unknown, img: ImageSize): Action | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
   const type = String(r.type ?? '').trim()
+  // Ends arrive as from/to pairs (what the model is asked for, and what a validated, saved step
+  // holds) or as flat x, y, x2, y2. Accept both, or arrows and drawings vanish.
+  const pair = (point: unknown, x: unknown, y: unknown): [unknown, unknown] =>
+    Array.isArray(point) ? [point[0], point[1]] : [x, y]
   if (type === 'arrow') {
-    const parsed = ActionSchema.safeParse({ type: 'arrow', from: [r.x, r.y], to: [r.x2, r.y2], label: r.label })
+    const parsed = ActionSchema.safeParse(
+      dropEmpty({ type: 'arrow', from: pair(r.from, r.x, r.y), to: pair(r.to, r.x2, r.y2), label: r.label })
+    )
     return parsed.success ? clampAction(parsed.data, img) : null
   }
   if (type === 'crop_label') {
@@ -147,12 +153,13 @@ export function toAction(raw: unknown, img: ImageSize): Action | null {
     const latex = typeof r.latex === 'string' ? r.latex.trim().replace(/^\s*\$+|\$+\s*$/g, '') : undefined
     const bx = (v: unknown): unknown => (typeof v === 'number' ? Math.min(Math.max(v, 0), 100) : v)
     const by = (v: unknown): unknown => (typeof v === 'number' ? Math.min(Math.max(v, 0), BOARD_MAX_Y) : v)
+    const [x, y] = pair(r.at, r.x, r.y)
     const parsed = ActionSchema.safeParse(
       dropEmpty({
         type: 'board_write',
         latex: latex || undefined,
         text: latex ? undefined : r.text,
-        at: typeof r.x === 'number' && typeof r.y === 'number' ? [bx(r.x), by(r.y)] : undefined
+        at: typeof x === 'number' && typeof y === 'number' ? [bx(x), by(y)] : undefined
       })
     )
     if (!parsed.success || parsed.data.type !== 'board_write') return null
@@ -162,8 +169,10 @@ export function toAction(raw: unknown, img: ImageSize): Action | null {
   if (type === 'board_draw') {
     const bx = (v: unknown): unknown => (typeof v === 'number' ? Math.min(Math.max(v, 0), 100) : v)
     const by = (v: unknown): unknown => (typeof v === 'number' ? Math.min(Math.max(v, 0), BOARD_MAX_Y) : v)
+    const [x1, y1] = pair(r.from, r.x, r.y)
+    const [x2, y2] = pair(r.to, r.x2, r.y2)
     const parsed = ActionSchema.safeParse(
-      dropEmpty({ type: 'board_draw', shape: r.shape, from: [bx(r.x), by(r.y)], to: [bx(r.x2), by(r.y2)], label: r.label })
+      dropEmpty({ type: 'board_draw', shape: r.shape, from: [bx(x1), by(y1)], to: [bx(x2), by(y2)], label: r.label })
     )
     return parsed.success ? parsed.data : null
   }

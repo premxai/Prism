@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 /**
@@ -9,6 +9,11 @@ function apiDev(): Plugin {
   return {
     name: 'vt-api-dev',
     apply: 'serve',
+    // Vite only hands VITE_* values to the browser and leaves process.env alone, so load the
+    // server's variables from .env here. Anything already set in the shell wins.
+    configResolved(config) {
+      for (const [name, value] of Object.entries(loadEnv(config.mode, config.root, ''))) process.env[name] ??= value
+    },
     configureServer(server) {
       server.middlewares.use('/api/lesson', (req, res, next) => {
         if (req.method !== 'POST') return next()

@@ -122,7 +122,7 @@ export default function App(): React.JSX.Element {
         <span>
           Built for Supabase Builder Day · MIT · <a href={REPO}>source on GitHub</a>
         </span>
-        <span className="muted small">Model calls are proxied on the server; your screen only leaves as the one frame you box.</span>
+        <span className="muted small">One frame is captured, not a recording. When you ask, that whole frame and your boxed selection are sent to the AI model.</span>
       </footer>
       {authOpen && <AuthDialog onClose={() => setAuthOpen(false)} />}
     </>

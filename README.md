@@ -20,6 +20,7 @@ cd prism
 npm install
 cp .env.example .env    # fill it in, or leave it empty for demo mode
 npm run dev             # http://localhost:5173 — the dev server also serves api/lesson.ts
+npm test
 ```
 
 With no env vars the app runs in **demo mode**: the gallery shows bundled examples, lessons you save stay in `localStorage`, and asking for a new lesson shows the API error plus a *Watch the closest example* link. A clone should always do something.
@@ -31,8 +32,14 @@ With no env vars the app runs in **demo mode**: the gallery shows bundled exampl
 | `NEON_AI_GATEWAY_BASE_URL` | server only | AI Gateway branch host, e.g. `https://br-…aws.neon.tech`. Used when set. |
 | `AI_GATEWAY_API_KEY` | **server only** | Gateway credential (`nt_live_…` for Neon AI Gateway, `vck_…` for Vercel AI Gateway). Never reaches the browser. |
 | `AI_MODEL` | server only | Optional model id. Defaults to `claude-sonnet-4-5` on Neon, `anthropic/claude-sonnet-4.5` on Vercel. |
+| `LESSON_RATE_LIMIT` | server only | Lessons per visitor per 10 minutes. Default 10. |
+| `LESSON_GLOBAL_LIMIT` | server only | Lessons for everyone per 10 minutes. Default 100. |
+| `REQUIRE_SIGN_IN` | server only | `true` lets only signed-in Supabase users ask. Off by default. |
+| `TRUST_PROXY` | server only | Set when self-hosting behind a proxy, so visitors are told apart. Not needed on Vercel. |
 | `VITE_SUPABASE_URL` | browser | Supabase project URL. Safe to expose. |
 | `VITE_SUPABASE_ANON_KEY` | browser | Supabase anon key. Safe to expose — RLS protects the data. |
+
+The rate limits are counted in each server instance's memory, so they slow abuse down but are not a hard cap. Set a spending budget on your AI gateway too.
 
 A key in client JavaScript is a public key. That is why the model is called from `api/lesson.ts` and why nothing under `src/` reads `AI_GATEWAY_API_KEY`.
 
@@ -42,7 +49,9 @@ A key in client JavaScript is a public key. That is why the model is called from
 2. Paste [`supabase/schema.sql`](supabase/schema.sql) into the SQL editor and run it. It creates:
    - `public.lessons` — `id, user_id, title, question, mode, steps jsonb, image_url, thumb_url, is_public, created_at`
    - RLS: anyone reads `is_public` lessons; a signed-in user reads, inserts, updates and deletes only their own
-   - a public `lessons` storage bucket, writable only inside `<auth.uid()>/…`
+   - a private `lessons` storage bucket, writable only inside `<auth.uid()>/…`; images are read through signed URLs, by their owner, or by anyone once they are on a public lesson
+
+   Set up before this change? Run the file again: it switches the bucket to private.
 3. Authentication → Providers → Email: turn email/password on. For instant sign-ups without email confirmation, turn *Confirm email* off; the app also offers a magic link.
 4. Copy the project URL and anon key into `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`.
 
@@ -96,7 +105,7 @@ Safety: no `eval`; no `dangerouslySetInnerHTML`; KaTeX renders with `throwOnErro
 - **Streaming speech** — steps are spoken with the browser's own `speechSynthesis`; a proper voice pipeline would sound better.
 - **Follow-up questions** on a lesson without re-capturing the screen.
 - **Share links with OG images** per lesson.
-- **Rate limiting** on `api/lesson.ts`.
+- **A shared rate-limit store**, so the limits on `api/lesson.ts` hold across server instances.
 
 ## Licence
 

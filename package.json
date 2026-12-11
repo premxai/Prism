@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && vite build && npm run buildapi",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
     "deploy:pages": "bash scripts/deploy-pages.sh",
     "buildapi": "vite build --ssr api/lesson.ts --outDir .server --emptyOutDir --logLevel warn",
     "serve": "node scripts/serve.mjs"

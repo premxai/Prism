@@ -1,6 +1,7 @@
 -- Prism — Supabase schema.
 -- Paste this whole file into the SQL editor of a new Supabase project (or run it with the CLI).
--- It creates the lessons table, row-level security for it, and the public `lessons` storage bucket.
+-- It creates the lessons table, row-level security for it, and the private `lessons` storage bucket.
+-- Safe to run again: on an existing project it switches a public bucket to private.
 
 create table if not exists public.lessons (
   id uuid primary key default gen_random_uuid(),
@@ -47,15 +48,35 @@ create policy "you delete your own lessons"
   to authenticated
   using (auth.uid() = user_id);
 
--- Storage: one public bucket, one folder per user, so gallery thumbnails load without auth.
+-- Storage: one private bucket, one folder per user. The app reads images through short-lived
+-- signed URLs, which the select policy below only grants to the owner, or to anyone for an image
+-- that its owner has put on a public lesson.
 insert into storage.buckets (id, name, public)
-values ('lessons', 'lessons', true)
-on conflict (id) do nothing;
+values ('lessons', 'lessons', false)
+on conflict (id) do update set public = false;
 
 drop policy if exists "lesson images are readable by anyone" on storage.objects;
-create policy "lesson images are readable by anyone"
+drop policy if exists "lesson images are readable when public or mine" on storage.objects;
+create policy "lesson images are readable when public or mine"
   on storage.objects for select
-  using (bucket_id = 'lessons');
+  using (
+    bucket_id = 'lessons'
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or exists (
+        select 1
+        from public.lessons l
+        where l.is_public
+          -- only the folder's owner can publish what is in it
+          and l.user_id::text = (storage.foldername(objects.name))[1]
+          -- a stored path, or the full public URL that older rows hold
+          and (
+            right(l.image_url, length(objects.name)) = objects.name
+            or right(l.thumb_url, length(objects.name)) = objects.name
+          )
+      )
+    )
+  );
 
 drop policy if exists "you upload into your own folder" on storage.objects;
 create policy "you upload into your own folder"

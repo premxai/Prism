@@ -2,8 +2,9 @@
  * Lessons: where they live and how they are listed.
  *
  * With Supabase configured, a lesson is a row in `public.lessons` plus two objects in the
- * `lessons` storage bucket (the selection and its thumbnail), guarded by RLS so a signed-in
- * user writes only their own rows and reads everyone's public ones.
+ * private `lessons` storage bucket (the selection and its thumbnail), guarded by RLS so a
+ * signed-in user writes only their own rows and reads everyone's public ones. Rows hold storage
+ * paths; the images are read through short-lived signed URLs.
  *
  * Without Supabase the same calls fall back to localStorage plus the bundled examples, so the
  * app is fully usable with no backend at all (and the gallery is never empty).
@@ -67,6 +68,35 @@ const sampleRecords = (): LessonRecord[] =>
 
 const SAMPLE_RECORDS = sampleRecords()
 
+const SIGNED_URL_SECONDS = 60 * 60
+
+/**
+ * The bucket path behind a stored image value: a path as saved now, or the public URL that rows
+ * saved before the bucket became private hold. Null for anything that is not in the bucket.
+ */
+export function storagePath(value: string | null): string | null {
+  if (!value) return null
+  const url = new RegExp(`/storage/v1/object/(?:public|sign)/${STORAGE_BUCKET}/([^?]+)`).exec(value)
+  if (url) return decodeURIComponent(url[1] ?? '')
+  return /^[a-z]+:/i.test(value) ? null : value
+}
+
+/** Swaps stored paths for signed URLs. An image the viewer may not read becomes null. */
+async function signImages(records: LessonRecord[]): Promise<LessonRecord[]> {
+  if (!supabase) return records
+  const paths = [...new Set(records.flatMap((r) => [storagePath(r.image), storagePath(r.thumb)]))].filter(
+    (p): p is string => p !== null
+  )
+  if (paths.length === 0) return records
+  const { data } = await supabase.storage.from(STORAGE_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS)
+  const signed = new Map((data ?? []).map((d) => [d.path, d.error ? null : d.signedUrl]))
+  const resolve = (value: string | null): string | null => {
+    const path = storagePath(value)
+    return path === null ? value : (signed.get(path) ?? null)
+  }
+  return records.map((r) => ({ ...r, image: resolve(r.image), thumb: resolve(r.thumb) }))
+}
+
 /** The gallery: recent public lessons, newest first (bundled examples when there are none). */
 export async function listGallery(limit = 9): Promise<LessonRecord[]> {
   if (!isCloud || !supabase) return [...readLocal(), ...SAMPLE_RECORDS].slice(0, limit)
@@ -77,7 +107,7 @@ export async function listGallery(limit = 9): Promise<LessonRecord[]> {
     .order('created_at', { ascending: false })
     .limit(limit)
   if (error || !data || data.length === 0) return SAMPLE_RECORDS.slice(0, limit)
-  return data.map((r) => ({
+  return signImages(data.map((r) => ({
     id: r.id as string,
     title: r.title as string,
     question: r.question as string,
@@ -88,7 +118,7 @@ export async function listGallery(limit = 9): Promise<LessonRecord[]> {
     created_at: r.created_at as string,
     demo: false,
     mine: false
-  }))
+  })))
 }
 
 /** One lesson by id: a bundled example, a local one, or a public row. */
@@ -105,7 +135,7 @@ export async function getLesson(id: string): Promise<LessonRecord | null> {
     .maybeSingle()
   if (!data) return null
   const { data: user } = await supabase.auth.getUser()
-  return {
+  const record: LessonRecord = {
     id: data.id as string,
     title: data.title as string,
     question: data.question as string,
@@ -117,6 +147,8 @@ export async function getLesson(id: string): Promise<LessonRecord | null> {
     demo: false,
     mine: user.user?.id === data.user_id
   }
+  const [signedRecord] = await signImages([record])
+  return signedRecord ?? record
 }
 
 export async function listMine(): Promise<LessonRecord[]> {
@@ -129,7 +161,7 @@ export async function listMine(): Promise<LessonRecord[]> {
     .eq('user_id', user.user.id)
     .order('created_at', { ascending: false })
     .limit(30)
-  return (data ?? []).map((r) => ({
+  return signImages((data ?? []).map((r) => ({
     id: r.id as string,
     title: r.title as string,
     question: r.question as string,
@@ -140,7 +172,7 @@ export async function listMine(): Promise<LessonRecord[]> {
     created_at: r.created_at as string,
     demo: false,
     mine: true
-  }))
+  })))
 }
 
 export interface SaveInput {
@@ -182,22 +214,23 @@ export async function saveLesson(input: SaveInput): Promise<LessonRecord> {
       contentType: 'image/jpeg',
       upsert: true
     })
-    if (!error) return client.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl
+    if (!error) return path
     // Storage not set up: keep the lesson without an image rather than losing it.
     return null
   }
-  const imageUrl = input.image ? await upload(input.image, 'selection') : null
-  const thumbUrl = input.thumb ? await upload(input.thumb, 'thumb') : imageUrl
+  const imagePath = input.image ? await upload(input.image, 'selection') : null
+  const thumbPath = input.thumb ? await upload(input.thumb, 'thumb') : imagePath
   const { data, error } = await client
     .from('lessons')
     .insert({
+      id: base.id, // the same id as the image folder
       user_id: owner,
       title: base.title,
       question: base.question,
       mode: base.mode,
       steps: base.steps,
-      image_url: imageUrl,
-      thumb_url: thumbUrl,
+      image_url: imagePath,
+      thumb_url: thumbPath,
       is_public: input.isPublic
     })
     .select('id,created_at')
@@ -211,7 +244,10 @@ export async function saveLesson(input: SaveInput): Promise<LessonRecord> {
     }
     throw new Error(error.message)
   }
-  return { ...base, id: data.id as string, image: imageUrl, thumb: thumbUrl, created_at: data.created_at as string }
+  const [saved] = await signImages([
+    { ...base, id: data.id as string, image: imagePath, thumb: thumbPath, created_at: data.created_at as string }
+  ])
+  return saved ?? base
 }
 
 export async function deleteLesson(id: string): Promise<void> {

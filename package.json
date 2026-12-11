@@ -1,0 +1,35 @@
+{
+  "name": "prism",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Point at anything on your screen, ask a question, watch a visual lesson.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && npm run buildapi",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "deploy:pages": "bash scripts/deploy-pages.sh",
+    "buildapi": "vite build --ssr api/lesson.ts --outDir .server --emptyOutDir --logLevel warn",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.104",
+    "@supabase/supabase-js": "^2.120.0",
+    "ai": "^7.1.4",
+    "katex": "^0.19.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "roughjs": "^4.6.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

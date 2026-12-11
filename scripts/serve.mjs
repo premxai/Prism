@@ -59,4 +59,4 @@ const server = createServer(async (req, res) => {
   }
 })
 
-server.listen(PORT, '0.0.0.0', () => console.log(`visual tutor on http://0.0.0.0:${PORT}`))
+server.listen(PORT, '0.0.0.0', () => console.log(`prism on http://0.0.0.0:${PORT}`))

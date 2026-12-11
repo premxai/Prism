@@ -1,4 +1,4 @@
--- Visual Tutor — Supabase schema.
+-- Prism — Supabase schema.
 -- Paste this whole file into the SQL editor of a new Supabase project (or run it with the CLI).
 -- It creates the lessons table, row-level security for it, and the public `lessons` storage bucket.
 

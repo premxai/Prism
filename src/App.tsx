@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AuthDialog } from './components/Auth'
 import { Gallery } from './components/Gallery'
 import { HeroDemo } from './components/HeroDemo'
+import { EXAMPLE_RECORDS } from './lib/store'
 import { LessonPage } from './components/LessonPage'
 import { Studio } from './components/Studio'
 import { isCloud, supabase } from './lib/supabase'
@@ -192,10 +193,14 @@ function Home({ gallery, loading }: { gallery: LessonRecord[]; loading: boolean 
 
       <section className="wrap" id="examples">
         <div className="section-head">
-          <h2>Lessons people just made</h2>
-          <span className="muted small">Every one of these started as a box on a real screen.</span>
+          <h2>{gallery.length > 0 ? 'Lessons people just made' : 'What a lesson looks like'}</h2>
+          <span className="muted small">
+            {gallery.length > 0
+              ? 'Every one of these started as a box on a real screen.'
+              : 'No shared lessons yet — these are ours, made the same way.'}
+          </span>
         </div>
-        <Gallery records={gallery} loading={loading} />
+        <Gallery records={gallery.length > 0 ? gallery : EXAMPLE_RECORDS} loading={loading} />
       </section>
 
       <section className="under hood wrap">

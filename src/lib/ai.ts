@@ -1,5 +1,6 @@
 /** The client half of the lesson call: POST two images and a question, read NDJSON back. */
 import type { ImageSize } from '../shared/lesson'
+import { supabase } from './supabase'
 
 export interface AskInput {
   question: string
@@ -17,14 +18,17 @@ export interface AskHandlers {
 
 /** Streams a lesson. Returns the number of steps that arrived. */
 export async function askLesson(input: AskInput, handlers: AskHandlers): Promise<number> {
+  // Sent so the server can require sign-in (REQUIRE_SIGN_IN).
+  const token = (await supabase?.auth.getSession())?.data.session?.access_token
   const res = await fetch('/api/lesson', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(input),
     signal: handlers.signal
   })
   if (!res.ok || !res.body) {
     const detail = await res.text().catch(() => '')
+    if (res.status === 401) throw new Error('Sign in to ask the tutor.')
     throw new Error(res.status === 503 ? 'No AI key on the server' : `The tutor could not answer (${res.status}) ${detail.slice(0, 160)}`)
   }
   const reader = res.body.getReader()

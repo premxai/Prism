@@ -1,0 +1,350 @@
+/* The visual players: sketch, diagram, graph, 3D scene and molecule. */
+@keyframes fade-in-label {
+  from {
+    opacity: 0;
+  }
+}
+.diagram {
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+}
+.diagram svg {
+  max-width: 100%;
+  height: auto;
+  animation: fade-in-label 0.4s ease-out;
+}
+.graph {
+  padding: 14px 16px;
+  color: #1a2238;
+}
+.graph-canvas {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #d9d9d2;
+}
+.graph-canvas .MafsView {
+  --mafs-bg: #fbfbf7;
+  --mafs-fg: #1a2238;
+  --mafs-line-color: #e3e3dc;
+  --mafs-origin-color: #8a8f9c;
+  --mafs-blue: #24508f;
+  --mafs-red: #d1453b;
+}
+.graph-legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 15px;
+}
+.graph-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.graph-sliders {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.graph-sliders label {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.slider-name {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.graph-sliders input[type='range'] {
+  width: 100%;
+  accent-color: #d1453b;
+}
+.scene3d,
+.molecule {
+  padding: 12px 14px;
+  color: #1a2238;
+}
+.scene-canvas {
+  position: relative;
+  height: clamp(300px, 60vh, 640px);
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #d9d9d2;
+  background: #fbfbf7;
+}
+.scene-label {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #d9d9d2;
+  color: #1a2238;
+  font: 600 13px/1.3 'Segoe UI', system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.scene-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.scene-labels .scene-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.scene-label {
+  transition: opacity 0.35s ease;
+}
+.scene-label.hidden {
+  opacity: 0;
+}
+.scene-label.hl {
+  border-color: #ff8a1f;
+  box-shadow: 0 0 0 2px rgba(255, 138, 31, 0.35);
+}
+.scene-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #7a7f8c;
+  text-align: right;
+}
+.scene-canvas .scene-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  margin: 0;
+}
+.molecule-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.molecule-name {
+  font-size: 18px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.molecule-note,
+.molecule-src {
+  font-size: 12px;
+  color: #7a7f8c;
+}
+.molecule-src {
+  margin-left: auto;
+}
+.molecule-view {
+  position: relative;
+  height: min(52vh, 460px);
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #d9d9d2;
+}
+.molecule-status {
+  color: #4a5060;
+}
+.molecule-status.error {
+  color: #b3261e;
+}
+.molecule-host {
+  position: absolute;
+  inset: 0;
+}
+body > .molecule-host {
+  width: 400px;
+  height: 300px;
+  left: -10000px; 
+}
+.scene-tip {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #1a2238;
+  color: #fff;
+  font: 600 13px/1.3 'Segoe UI', system-ui, sans-serif;
+  pointer-events: none;
+}
+.scene-tools {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: flex;
+  gap: 6px;
+}
+.scene-tools button {
+  padding: 4px 10px;
+  border: 1px solid #d9d9d2;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1a2238;
+  font: 600 12px/1.3 'Segoe UI', system-ui, sans-serif;
+  cursor: pointer;
+}
+.scene-tools button:hover {
+  border-color: #9aa0ad;
+}
+.scene-tools button.on {
+  background: #1a2238;
+  border-color: #1a2238;
+  color: #fff;
+}
+.scene-check {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #d9d9d2;
+  background: rgba(255, 255, 255, 0.92);
+  color: #4a5060;
+  font: 600 12px/1.3 'Segoe UI', system-ui, sans-serif;
+}
+.scene-check.checking::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #ff8a1f;
+  animation: check-pulse 1s ease-in-out infinite;
+}
+.scene-check.fixed {
+  border-color: #2e8b57;
+  color: #2e8b57;
+}
+.scene-check.ok {
+  color: #2e8b57;
+}
+@keyframes check-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+.scene-check ~ .scene-tip {
+  top: 42px;
+}
+.scene-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #4a5060;
+  font: 600 14px/1.4 'Segoe UI', system-ui, sans-serif;
+  pointer-events: none;
+}
+.scene-status.error {
+  color: #b3261e;
+}
+.scene-credit {
+  position: absolute;
+  left: 10px;
+  top: 12px;
+  max-width: calc(100% - 290px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #7a7f8c;
+}
+.sketch {
+  position: relative;
+  margin: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid #d9d9d2;
+  background: #fbfbf7;
+}
+.sketch-svg {
+  display: block;
+  width: 100%;
+  height: clamp(300px, 60vh, 640px);
+}
+.sketch-item {
+  cursor: default;
+}
+.sketch-item.fresh path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: sketch-draw 0.9s ease-out var(--d, 0ms) forwards;
+}
+.sketch-item.fresh text {
+  opacity: 0;
+  animation: sketch-fade 0.5s ease-out calc(var(--d, 0ms) + 500ms) forwards;
+}
+@keyframes sketch-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sketch-fade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sketch-fill {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sketch-write {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.sketch-svg.scene-in {
+  animation: sketch-scene 0.45s ease-out;
+}
+@keyframes sketch-scene {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+.sketch-pen {
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(11, 16, 32, 0.25));
+}
+.sketch-flow {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 14 26;
+  opacity: 0.9;
+  pointer-events: none;
+  animation: sketch-flow 1s linear infinite;
+}
+@keyframes sketch-flow {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+.sketch-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  margin: 0;
+  font-size: 12px;
+  color: #7a7f8c;
+}
+.visual-error { padding: 14px 16px; color: #b3261e; }
+.visual-loading { padding: 40px 16px; text-align: center; }
+.visuals { width: 100%; align-self: stretch; }
+.visuals > * + * { border-top: 1px solid #e6e2d8; }
+@media (prefers-reduced-motion: reduce) { .sketch-item.fresh path, .sketch-item.fresh text, .sketch-flow, .sketch-svg.scene-in { animation: none; stroke-dashoffset: 0; opacity: 1; } }
+@media (max-width: 600px) { .sketch-svg { height: auto; aspect-ratio: 10 / 7; } }
+.sketch.askable .sketch-item { cursor: pointer; }
+@media (max-width: 600px) { .sketch-hint { position: static; } }

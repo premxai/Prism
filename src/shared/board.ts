@@ -33,6 +33,8 @@ export type BoardItem =
       x2: number
       y2: number
       label?: string
+      /** The shape already holds writing, so its label goes underneath. */
+      labelBelow?: boolean
     }
 
 export function layoutBoard(steps: Step[], upTo: number): BoardItem[] {
@@ -51,7 +53,9 @@ export function layoutBoard(steps: Step[], upTo: number): BoardItem[] {
         // Lines are placed automatically, so a model-placed box/circle often misses them. If it
         // encloses no written line, wrap the most recent line instead (e.g. "box the answer").
         const lastWrite = [...items].reverse().find((it) => it.kind === 'write')
+        // A labelled shape is a node of a diagram: it stays where it was drawn.
         if (
+          !a.label &&
           (a.shape === 'box' || a.shape === 'circle') &&
           lastWrite &&
           !items.some((it) => it.kind === 'write' && encloses(it, x1, y1, x2, y2))
@@ -64,7 +68,8 @@ export function layoutBoard(steps: Step[], upTo: number): BoardItem[] {
             lastWrite.y + (lastWrite.kind === 'write' ? lastWrite.h : LINE_HEIGHT) - 1.5
           ]
         }
-        items.push({ step, kind: 'draw', shape: a.shape, x1, y1, x2, y2, label: a.label })
+        const labelBelow = items.some((it) => it.kind === 'write' && encloses(it, x1, y1, x2, y2))
+        items.push({ step, kind: 'draw', shape: a.shape, x1, y1, x2, y2, label: a.label, labelBelow })
         nextY = Math.max(nextY, Math.max(y1, y2) + 4)
       }
     }

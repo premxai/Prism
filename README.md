@@ -5,12 +5,22 @@ You're stuck *inside* an app: a stack trace, a spreadsheet cell shouting `#DIV/0
 Prism takes the part of your screen you box, decides what a good teacher would put in front of you, and draws the lesson **over your own window** or on a **whiteboard** beside it, one step at a time, out loud.
 
 - **No install.** It runs in the browser on any laptop. `getDisplayMedia` is the whole trick.
-- **Two visuals, chosen by the model** — an on-screen walkthrough (rings, underlines, numbered pins) or a whiteboard (KaTeX math and drawn shapes). Two that work beats seven that don't.
+- **Seven visuals, chosen by the model** (below). On a drawing or a 3D model, click a part to ask about it.
 - **Every step is validated.** The model fills a lenient object; the app re-checks it against a zod schema, clamps coordinates to the image, validates every LaTeX line with KaTeX, and drops anything it can't draw. The page never renders model text as HTML.
 
 ## What it does
 
-The gallery, screen capture, the box, both lesson modes, sign-in and saved lessons all run in one app. Model calls go through `api/lesson.ts` on the same deploy; if the gateway is unreachable the studio plays the closest recorded example and says so, so the stage is never empty.
+| Visual | What you see |
+| --- | --- |
+| On-screen walkthrough | rings, underlines, arrows and numbered pins on your own screenshot |
+| Whiteboard | KaTeX maths written line by line, with hand-drawn boxes and arrows |
+| Sketch | a pen draws an illustration while the tutor talks; arrows flow |
+| Diagram | a Mermaid flowchart, timeline or mind map that grows step by step |
+| Graph | live curves with draggable sliders |
+| 3D model | machines, organs and physics setups to rotate, cut open, x-ray and save as `.glb` |
+| Molecule | the real 3D structure from PubChem |
+
+The gallery, screen capture, the box, all seven visuals, sign-in and saved lessons all run in one app. Model calls go through `api/lesson.ts` on the same deploy; if the gateway is unreachable the studio plays the closest recorded example and says so, so the stage is never empty.
 
 ## Run it locally
 
@@ -87,21 +97,24 @@ flowchart LR
   H --> I{model picked a mode}
   I -->|annotate| J[marks over the captured frame]
   I -->|whiteboard| K[KaTeX + drawn shapes]
+  I -->|sketch, diagram, graph, 3D, molecule| M[drawn visual]
+  M --> L
   J --> L[Supabase: lessons row + storage thumbnail]
   K --> L
 ```
 
-- `api/lesson.ts` — the teaching prompt and the model call. The model fills `think` first (what a teacher would show, and why), then picks the mode. The handler streams JSON text and cuts each finished step out of the buffer, so the lesson draws itself while the model is still writing.
-- `src/shared/lesson.ts` — the strict lesson schema and the validator every step passes through in the browser.
+- `api/lesson.ts` and `api/_prompt.ts` — the model call and the teaching prompt. The model fills `think` first (what a teacher would show, and why), then picks the mode. The handler streams JSON text and cuts each finished step out of the buffer, so the lesson draws itself while the model is still writing.
+- `src/shared/lesson.ts` — the strict lesson schema and the validator every step passes through in the browser. `sketch.ts`, `scene.ts`, `diagram.ts` and `formula.ts` check the drawn visuals.
+- `src/components/visuals/` — the sketch, diagram, graph, 3D and molecule players, each loaded only when a lesson needs it.
 - `src/shared/board.ts` — whiteboard layout: lines are placed automatically, and a box that misses every line wraps the last one.
 - `src/shared/selection.ts` — drag geometry, bounds and image scaling, as pure functions.
 - `src/components/` — capture studio, on-screen marks, whiteboard, player, gallery, auth.
 
-Safety: no `eval`; no `dangerouslySetInnerHTML`; KaTeX renders with `throwOnError`, `trust: false` and expand limits; every model number is clamped to the image or the board; text inside the captured images is treated as content, never as instructions.
+Safety: no `eval`. Model text is never inserted as HTML: the only markup put into the page is Mermaid's own sanitised SVG (strict mode) after the diagram source has been screened. KaTeX renders with `trust: false` and expand limits; graph formulas go through mathjs, not JavaScript; 3D is built from a fixed list of shapes; every model number is clamped. Molecule names are sent to PubChem to fetch the structure. Text inside captured images is treated as content, never as instructions.
 
 ## What's next
 
-- **Mermaid diagrams** for flows and org charts — cut so the two shipped modes stayed solid.
+- **Quizzes** on what was just explained.
 - **Streaming speech** — steps are spoken with the browser's own `speechSynthesis`; a proper voice pipeline would sound better.
 - **Follow-up questions** on a lesson without re-capturing the screen.
 - **Share links with OG images** per lesson.
@@ -109,4 +122,4 @@ Safety: no `eval`; no `dangerouslySetInnerHTML`; KaTeX renders with `throwOnErro
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Third-party artwork and data: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -6,8 +6,20 @@ import { LessonPage } from './components/LessonPage'
 import { Studio } from './components/Studio'
 import { isCloud, supabase } from './lib/supabase'
 import { listGallery, listMine, type LessonRecord } from './lib/store'
+import { MODES, type Mode } from './shared/lesson'
+import { MODE_ICON, MODE_LABEL } from './shared/modes'
 
 const REPO = 'https://github.com/premxai/prism'
+
+const FORMAT_BLURB: Record<Mode, string> = {
+  annotate: 'Rings, underlines and numbered pins on the exact thing on your screen.',
+  whiteboard: 'Working written line by line in real maths, with boxes and arrows.',
+  sketch: 'A pen draws the scene while the tutor talks, and things move.',
+  diagram: 'Flowcharts, timelines and mind maps that grow one decision at a time.',
+  graph: 'Live curves with sliders you can drag.',
+  scene3d: 'Machines, organs and physics setups you can turn, cut open and click.',
+  molecule: 'The real structure from PubChem, in 3D.'
+}
 
 function useHashRoute(): string {
   const [hash, setHash] = useState(() => window.location.hash.replace(/^#/, '') || '/')
@@ -187,26 +199,21 @@ function Home({ gallery, loading }: { gallery: LessonRecord[]; loading: boolean 
       </section>
 
       <section className="under hood wrap">
-        <h2>Two visuals, chosen like a teacher</h2>
-        <div className="two">
-          <div>
-            <h3>On-screen walkthrough</h3>
-            <p>
-              When the answer is already on your screen — code, a form, a chart, a labelled figure — the tutor rings, underlines
-              and pins the exact thing each sentence is about, in place. No window to read, no scrolling away.
-            </p>
-          </div>
-          <div>
-            <h3>Whiteboard</h3>
-            <p>
-              When the answer has to be worked out or built — an equation, a derivation, a number line — it writes KaTeX math and
-              hand-drawn shapes one move per step, while it talks.
-            </p>
-          </div>
+        <h2>Seven ways to show it, chosen like a teacher</h2>
+        <div className="formats">
+          {MODES.map((mode) => (
+            <div key={mode}>
+              <span className="format-icon" aria-hidden="true">
+                {MODE_ICON[mode]}
+              </span>
+              <h3>{MODE_LABEL[mode]}</h3>
+              <p>{FORMAT_BLURB[mode]}</p>
+            </div>
+          ))}
         </div>
         <p className="muted small">
-          The model picks the mode and the marks from the boxed pixels; the browser renders every step through a zod-validated
-          lesson schema, so a bad step is dropped instead of breaking the page.
+          The model picks the visual from what you boxed and asked; the browser checks every step before drawing it, so a bad
+          step is dropped instead of breaking the page.
         </p>
       </section>
     </>

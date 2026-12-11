@@ -50,11 +50,11 @@ export function AuthDialog({ onClose }: { onClose: () => void }): React.JSX.Elem
         </div>
         <p className="muted small">Keeps your lessons in your account, and puts the ones you share in the gallery.</p>
         <form onSubmit={(e) => void submit(e)}>
-          <label className="label" htmlFor="email">
+          <label className="field-label" htmlFor="email">
             Email
           </label>
           <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-          <label className="label" htmlFor="password">
+          <label className="field-label" htmlFor="password">
             Password
           </label>
           <input

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { getLesson, type LessonRecord } from '../lib/store'
 import { parseLesson, type Lesson } from '../shared/lesson'
 import { LessonStage, type StageLesson } from './LessonStage'
+import { MODE_LABEL } from '../shared/modes'
 
 export function LessonPage({ id }: { id: string }): React.JSX.Element {
   const [record, setRecord] = useState<LessonRecord | null>(null)
@@ -77,7 +78,7 @@ export function LessonPage({ id }: { id: string }): React.JSX.Element {
     <div className="studio">
       <div className="studio-head">
         <h2>{lesson.title}</h2>
-        <span className="pill">{lesson.mode === 'whiteboard' ? 'Whiteboard' : 'On-screen walkthrough'}</span>
+        <span className="pill">{MODE_LABEL[lesson.mode]}</span>
         {record && <span className="muted small">“{record.question}”</span>}
         <a className="ghost" href="#/">
           ← All lessons

@@ -103,7 +103,21 @@ function Shape({ item, u, step }: { item: Extract<BoardItem, { kind: 'draw' }>; 
       }
     }
   }, [item.shape, item.x1, item.y1, item.x2, item.y2, u])
+  const closed = item.shape === 'box' || item.shape === 'circle'
+  const labelX = ((item.x1 + item.x2) / 2) * u
+  const labelY = !closed
+    ? Math.min(item.y1, item.y2) * u - 10
+    : item.labelBelow
+      ? Math.max(item.y1, item.y2) * u + 18
+      : ((item.y1 + item.y2) / 2) * u
   return (
-    <g ref={ref} className={fresh ? 'board-shape write' : 'board-shape'} />
+    <>
+      <g ref={ref} className={fresh ? 'board-shape write' : 'board-shape'} />
+      {item.label && (
+        <text className="board-label" x={labelX} y={labelY} textAnchor="middle" dominantBaseline="middle">
+          {item.label}
+        </text>
+      )}
+    </>
   )
 }

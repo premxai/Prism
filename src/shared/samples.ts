@@ -3,11 +3,14 @@
  * and two whiteboard derivations, so a visitor sees what the product does before they share
  * anything. Also used as the offline demo when no model key is available.
  */
+import type { Mode } from './lesson'
+import { VISUAL_SAMPLES } from './samplesVisual'
+
 export interface SampleLesson {
   id: string
   title: string
   question: string
-  mode: 'annotate' | 'whiteboard'
+  mode: Mode
   think: string
   image: string | null
   /** Words that make this example the closest answer when the model cannot be reached. */
@@ -149,5 +152,6 @@ export const SAMPLES: SampleLesson[] = [
         actions: [{ type: 'board_write', latex: "f'(x) = 2x" }]
       }
     ]
-  }
+  },
+  ...VISUAL_SAMPLES
 ]

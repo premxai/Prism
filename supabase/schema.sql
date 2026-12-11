@@ -8,7 +8,7 @@ create table if not exists public.lessons (
   user_id uuid references auth.users (id) on delete cascade,
   title text not null,
   question text not null,
-  mode text not null check (mode in ('annotate', 'whiteboard')),
+  mode text not null,
   -- The validated lesson steps, exactly as the browser drew them.
   steps jsonb not null default '[]'::jsonb,
   image_url text,
@@ -16,6 +16,11 @@ create table if not exists public.lessons (
   is_public boolean not null default true,
   created_at timestamptz not null default now()
 );
+
+-- Which visual the lesson uses. Replaced on every run, so older projects gain the newer ones.
+alter table public.lessons drop constraint if exists lessons_mode_check;
+alter table public.lessons add constraint lessons_mode_check
+  check (mode in ('annotate', 'whiteboard', 'sketch', 'diagram', 'graph', 'scene3d', 'molecule'));
 
 create index if not exists lessons_public_recent on public.lessons (is_public, created_at desc);
 create index if not exists lessons_by_owner on public.lessons (user_id, created_at desc);

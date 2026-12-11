@@ -10,7 +10,7 @@
  * app is fully usable with no backend at all (and the gallery is never empty).
  */
 import { isCloud, STORAGE_BUCKET, supabase } from './supabase'
-import type { Mode } from '../shared/lesson'
+import { MODES, type Mode } from '../shared/lesson'
 import { SAMPLES } from '../shared/samples'
 
 export interface LessonRecord {
@@ -29,6 +29,8 @@ export interface LessonRecord {
 }
 
 const LOCAL_KEY = 'vt-web:lessons:v1'
+
+const toMode = (value: unknown): Mode => (MODES.includes(value as Mode) ? (value as Mode) : 'annotate')
 
 function readLocal(): LessonRecord[] {
   try {
@@ -98,7 +100,7 @@ async function signImages(records: LessonRecord[]): Promise<LessonRecord[]> {
 }
 
 /** The gallery: recent public lessons, newest first (bundled examples when there are none). */
-export async function listGallery(limit = 9): Promise<LessonRecord[]> {
+export async function listGallery(limit = 12): Promise<LessonRecord[]> {
   if (!isCloud || !supabase) return [...readLocal(), ...SAMPLE_RECORDS].slice(0, limit)
   const { data, error } = await supabase
     .from('lessons')
@@ -111,7 +113,7 @@ export async function listGallery(limit = 9): Promise<LessonRecord[]> {
     id: r.id as string,
     title: r.title as string,
     question: r.question as string,
-    mode: (r.mode === 'whiteboard' ? 'whiteboard' : 'annotate') as Mode,
+    mode: toMode(r.mode),
     steps: (r.steps ?? []) as unknown[],
     image: (r.image_url as string) ?? null,
     thumb: (r.thumb_url as string) ?? (r.image_url as string) ?? null,
@@ -139,7 +141,7 @@ export async function getLesson(id: string): Promise<LessonRecord | null> {
     id: data.id as string,
     title: data.title as string,
     question: data.question as string,
-    mode: (data.mode === 'whiteboard' ? 'whiteboard' : 'annotate') as Mode,
+    mode: toMode(data.mode),
     steps: (data.steps ?? []) as unknown[],
     image: (data.image_url as string) ?? null,
     thumb: (data.thumb_url as string) ?? null,
@@ -165,7 +167,7 @@ export async function listMine(): Promise<LessonRecord[]> {
     id: r.id as string,
     title: r.title as string,
     question: r.question as string,
-    mode: (r.mode === 'whiteboard' ? 'whiteboard' : 'annotate') as Mode,
+    mode: toMode(r.mode),
     steps: (r.steps ?? []) as unknown[],
     image: (r.image_url as string) ?? null,
     thumb: (r.thumb_url as string) ?? (r.image_url as string) ?? null,

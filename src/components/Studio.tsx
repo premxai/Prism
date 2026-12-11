@@ -11,10 +11,19 @@ import { dragToRect, type Rect } from '../shared/selection'
 import { pickSample } from '../shared/samples'
 import { toMeta, toStep, type Mode, type Step } from '../shared/lesson'
 import { LessonStage, type StageLesson } from './LessonStage'
+import { MODE_LABEL } from '../shared/modes'
+import { AskPart } from './visuals/askPart'
 
 type Phase = 'idle' | 'frame' | 'ready' | 'asking' | 'done'
 
-const SUGGESTIONS = ['What is this?', "Explain this like I'm 12", 'Why is this broken?', 'What should I click next?']
+const SUGGESTIONS = [
+  'What is this?',
+  "Explain this like I'm 12",
+  'Why is this broken?',
+  'What should I click next?',
+  'Draw how this works',
+  'Show it to me in 3D'
+]
 
 interface SpeechRecognitionLike {
   lang: string
@@ -143,7 +152,7 @@ export function Studio({ signedIn, onAskSignIn }: { signedIn: boolean; onAskSign
     }
   }
 
-  const ask = async (): Promise<void> => {
+  const ask = async (asked = question): Promise<void> => {
     if (!frame || !crop) return
     setPhase('asking')
     setError(null)
@@ -161,7 +170,7 @@ export function Studio({ signedIn, onAskSignIn }: { signedIn: boolean; onAskSign
     try {
       await askLesson(
         {
-          question: question.trim() || 'What is this? Explain it to me.',
+          question: asked.trim() || 'What is this? Explain it to me.',
           crop: crop.image,
           screen: frame.image,
           cropSize: size,
@@ -249,6 +258,13 @@ export function Studio({ signedIn, onAskSignIn }: { signedIn: boolean; onAskSign
 
   useEffect(() => () => abort.current?.abort(), [])
 
+  /** A click on a part of a drawing or model asks about that part. */
+  const askPart = (name: string): void => {
+    const next = `What is ${name}, and what does it do here?`
+    setQuestion(next)
+    void ask(next)
+  }
+
   const lesson: StageLesson | null =
     steps.length > 0
       ? {
@@ -266,11 +282,12 @@ export function Studio({ signedIn, onAskSignIn }: { signedIn: boolean; onAskSign
       <div className="studio">
         <div className="studio-head">
           <h2>{meta.title || 'Your lesson'}</h2>
-          <span className="pill">{meta.mode === 'whiteboard' ? 'Whiteboard' : 'On-screen walkthrough'}</span>
+          <span className="pill">{MODE_LABEL[meta.mode]}</span>
           <button className="ghost" onClick={reset}>
             New question
           </button>
         </div>
+        <AskPart.Provider value={crop && phase === 'done' ? askPart : null}>
         <LessonStage
           lesson={lesson}
           index={index}
@@ -315,6 +332,7 @@ export function Studio({ signedIn, onAskSignIn }: { signedIn: boolean; onAskSign
             ) : null
           }
         />
+        </AskPart.Provider>
         {error && (
           <div className="banner warn">
             {error}{' '}
@@ -393,7 +411,7 @@ export function Studio({ signedIn, onAskSignIn }: { signedIn: boolean; onAskSign
                 void ask()
               }}
             >
-              <label className="label" htmlFor="q">
+              <label className="field-label" htmlFor="q">
                 What do you want to know?
               </label>
               <div className="ask-row">

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { after, test } from 'node:test'
+import katex from 'katex'
 import { fileURLToPath } from 'node:url'
 import { createServer as createVite } from 'vite'
 
@@ -19,6 +20,8 @@ const lesson = await vite.ssrLoadModule('/src/shared/lesson.ts')
 const { SAMPLES } = await vite.ssrLoadModule('/src/shared/samples.ts')
 const { storagePath } = await vite.ssrLoadModule('/src/lib/store.ts')
 const api = await vite.ssrLoadModule('/api/lesson.ts')
+const { LESSON_PROMPT } = await vite.ssrLoadModule('/api/_prompt.ts')
+const sketch = await vite.ssrLoadModule('/src/shared/sketch.ts')
 const img = { width: 1280, height: 800 }
 
 test('arrows and drawings are kept in both the pair and the flat form', () => {
@@ -48,12 +51,29 @@ test('a saved step reloads unchanged', () => {
   assert.deepEqual(lesson.toStep(JSON.parse(JSON.stringify(step)), 0, img), step)
 })
 
-test('no bundled example loses an action', () => {
+test('no bundled example loses an action, as written or after saving', () => {
+  const count = (steps) => steps.reduce((n, s) => n + s.actions.length, 0)
   for (const sample of SAMPLES) {
     const parsed = lesson.parseLesson(sample, img)
-    const count = (steps) => steps.reduce((n, s) => n + s.actions.length, 0)
     assert.equal(count(parsed.steps), count(sample.steps), sample.id)
+    const reloaded = lesson.parseLesson(JSON.parse(JSON.stringify(parsed)), img)
+    assert.deepEqual(reloaded.steps, parsed.steps, sample.id)
   }
+})
+
+test('there is an example for every visual', () => {
+  assert.deepEqual([...new Set(SAMPLES.map((s) => s.mode))].sort(), [...lesson.MODES].sort())
+})
+
+test('unsafe diagram source and formulas are dropped, stored or fresh', () => {
+  assert.equal(lesson.toAction({ type: 'mermaid', code: 'flowchart LR\n a --> b\n click a "javascript:alert(1)"' }, img), null)
+  assert.equal(lesson.toAction({ type: 'plot', fns: [{ expr: 'import({})' }], domain: [-1, 1] }, img), null)
+  // KaTeX does not reject \href under trust: false; it renders it without a link.
+  assert.doesNotMatch(katex.renderToString('\\href{javascript:alert(1)}{x}', lesson.KATEX_OPTIONS), /href=/)
+})
+
+test('the prompt names only symbols and icons the sketch player can draw', () => {
+  for (const name of [...sketch.SKETCH_SYMBOLS, ...sketch.DOODLE_NAMES]) assert.ok(LESSON_PROMPT.includes(name), name)
 })
 
 test('stored images resolve to bucket paths', () => {

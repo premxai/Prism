@@ -51,7 +51,7 @@ function writeLocal(records: LessonRecord[]): void {
   }
 }
 
-const sampleRecords = (): LessonRecord[] =>
+export const sampleRecords = (): LessonRecord[] =>
   SAMPLES.map((s) => ({
     id: s.id,
     title: s.title,
@@ -65,18 +65,19 @@ const sampleRecords = (): LessonRecord[] =>
     mine: false
   }))
 
-const SAMPLE_RECORDS = sampleRecords()
+export const EXAMPLE_RECORDS = sampleRecords()
 
 /** The gallery: recent public lessons, newest first (bundled examples when there are none). */
 export async function listGallery(limit = 9): Promise<LessonRecord[]> {
-  if (!isCloud || !supabase) return [...readLocal(), ...SAMPLE_RECORDS].slice(0, limit)
+  if (!isCloud || !supabase) return [...readLocal(), ...EXAMPLE_RECORDS].slice(0, limit)
   const { data, error } = await supabase
     .from('lessons')
     .select('id,title,question,mode,steps,image_url,thumb_url,created_at')
     .eq('is_public', true)
     .order('created_at', { ascending: false })
     .limit(limit)
-  if (error || !data || data.length === 0) return SAMPLE_RECORDS.slice(0, limit)
+  // A broken backend still shows something; an empty gallery is honest and stays empty.
+  if (error || !data) return EXAMPLE_RECORDS.slice(0, limit)
   return data.map((r) => ({
     id: r.id as string,
     title: r.title as string,
@@ -93,7 +94,7 @@ export async function listGallery(limit = 9): Promise<LessonRecord[]> {
 
 /** One lesson by id: a bundled example, a local one, or a public row. */
 export async function getLesson(id: string): Promise<LessonRecord | null> {
-  const sample = SAMPLE_RECORDS.find((s) => s.id === id)
+  const sample = EXAMPLE_RECORDS.find((s) => s.id === id)
   if (sample) return sample
   const local = readLocal().find((r) => r.id === id)
   if (local) return local

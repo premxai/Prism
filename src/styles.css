@@ -649,6 +649,10 @@ p {
   line-height: 0;
 }
 
+.frame {
+  user-select: none;
+}
+
 .frame img {
   width: 100%;
   height: auto;
@@ -658,6 +662,7 @@ p {
 
 .frame.pickable:not(.locked) {
   cursor: crosshair;
+  touch-action: none; /* a finger drag draws the box instead of scrolling */
 }
 
 .frame.pickable:not(.locked) img {

@@ -47,6 +47,9 @@ function recognizer(): SpeechRecognitionLike | null {
   return r
 }
 
+const ON_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
+const SHORTCUT = ON_MAC ? '⌘B' : 'Ctrl+B'
+
 export function Studio({ signedIn, onAskSignIn }: { signedIn: boolean; onAskSignIn: () => void }): React.JSX.Element {
   const [phase, setPhase] = useState<Phase>('idle')
   const [frame, setFrame] = useState<Frame | null>(null)
@@ -97,11 +100,28 @@ export function Studio({ signedIn, onAskSignIn }: { signedIn: boolean; onAskSign
         setPhase('frame')
       }
     } catch (err) {
+      // Closing the picker is a choice, not a failure. A Mac that blocks screen recording says
+      // "by system", and that one the person needs to see.
+      if (err instanceof Error && err.name === 'NotAllowedError' && !/system/i.test(err.message)) return
       setError(err instanceof Error ? err.message : 'Screen capture failed.')
     } finally {
       setBusy(null)
     }
   }
+
+  // The shortcut for "take a picture of my screen so I can box it". A web page only hears keys
+  // while its own tab is in front.
+  useEffect(() => {
+    if (!canShareScreen()) return
+    const onKey = (e: KeyboardEvent): void => {
+      const mod = ON_MAC ? e.metaKey : e.ctrlKey
+      if (!mod || e.altKey || e.shiftKey || e.repeat || e.key.toLowerCase() !== 'b') return
+      e.preventDefault()
+      if (phase !== 'asking' && !busy) void share()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   const upload = async (file: File | undefined): Promise<void> => {
     if (!file) return
@@ -366,7 +386,7 @@ export function Studio({ signedIn, onAskSignIn }: { signedIn: boolean; onAskSign
           </button>
           <p className="muted">
             {canShareScreen()
-              ? 'Nothing is recorded. One frame is grabbed, and the studio stops reading the screen straight away.'
+              ? `Or press ${SHORTCUT}. Nothing is recorded: one frame is grabbed, and the studio stops reading the screen straight away.`
               : 'This browser cannot share a screen. Upload a screenshot and the rest works the same.'}
           </p>
           <div className="row">
@@ -389,11 +409,12 @@ export function Studio({ signedIn, onAskSignIn }: { signedIn: boolean; onAskSign
       {phase !== 'idle' && frame && (
         <div className="split">
           <div className="frame-panel">
-            <SelectableFrame frame={frame} rect={rect} onPick={(r) => void choose(r)} locked={phase !== 'frame'} />
+            <SelectableFrame frame={frame} rect={rect} onPick={(r) => void choose(r)} locked={phase === 'asking'} />
             <p className="muted small">
               {phase === 'frame'
                 ? 'Drag a box around the thing you are stuck on. Any app, any tab.'
                 : 'That is your selection. Ask below, or drag a new box.'}
+              {canShareScreen() && ` ${SHORTCUT} takes a new picture of your screen.`}
             </p>
           </div>
           <div className="ask-panel">
@@ -485,7 +506,10 @@ function SelectableFrame({
     <div
       className={locked ? 'frame pickable locked' : 'frame pickable'}
       onPointerDown={(e) => {
-        if (locked) return
+        if (locked || e.button !== 0) return
+        // Without this the browser may start selecting or dragging the page, which cancels the box.
+        e.preventDefault()
+        window.getSelection()?.removeAllRanges()
         e.currentTarget.setPointerCapture(e.pointerId)
         const p = toFrame(e)
         setDrag({ a: p, b: p })
@@ -500,6 +524,9 @@ function SelectableFrame({
         setDrag(null)
         if (r) onPick(r)
       }}
+      // The browser can take a drag over (a touch gesture, a system dialog): drop it cleanly.
+      onPointerCancel={() => setDrag(null)}
+      onDragStart={(e) => e.preventDefault()}
     >
       <img ref={img} src={frame.image} alt="Your screen" draggable={false} />
       {rect && <div className="dim" style={boxStyle(rect, frame)} />}
